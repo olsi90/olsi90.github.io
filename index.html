@@ -114,6 +114,7 @@ textarea{min-height:90px;resize:vertical}
       <div class="price" id="prezzoOut"></div>
       <div class="muted" id="prezzoWhy"></div>
       <div class="chips" id="vendita"></div>
+      <div id="prezzoRicerca" style="margin-top:12px"></div>
     </div>
     <div class="card">
       <h2>Copertina con modella/o</h2>
@@ -296,8 +297,10 @@ ${cfg.firma}`;
     const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");
     ultimo=JSON.parse(txt);ultimo.data=Date.now();ultimo.thumb=await mini(foto[0].url);
     const prezzoUtente=parseFloat($("#prezzo").value.replace(",","."));
-    if(prezzoUtente)ultimo.prezzo=prezzoUtente;
+    ultimo.prezzo_ai=ultimo.prezzo;
+    if(prezzoUtente){ultimo.prezzo=prezzoUtente;ultimo.prezzo_utente=prezzoUtente}
     mostra(ultimo);salvaStorico(ultimo);
+    cercaPrezzo(ultimo);
   }catch(e){alertBox(e.message)}
   btn.disabled=false;btn.textContent="✨ Crea l'annuncio";
 }
@@ -313,9 +316,47 @@ function mostra(r){
   $("#prezzoOut").textContent=fmt(r.prezzo)+(r.prezzo_min&&r.prezzo_max?`  ·  ${fmt(r.prezzo_min)}–${fmt(r.prezzo_max)}`:"");
   $("#prezzoWhy").textContent=r.motivo_prezzo||"";
   $("#vendita").innerHTML=[r.domanda&&"Domanda: "+r.domanda,r.tempo_vendita&&"Si vende in: "+r.tempo_vendita,...(r.consigli||[])].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join("");
+  renderRicerca(r);
   migliorate=[];$("#enhList").innerHTML="";copertine=[];$("#covers").innerHTML="";$("#cover").textContent="📸 Crea la copertina";
   $("#risultato").scrollIntoView({behavior:"smooth"});
 }
+// ---------- prezzo consigliato: cerca i prezzi veri (Google), se non si può fa una stima
+async function cercaPrezzo(r){
+  r.ricerca={stato:"cerco"};renderRicerca(r);
+  const q=`Sei un esperto di prezzi dell'usato su Vinted Italia. Capo: ${r.titolo}. Marca: ${r.marca||"?"}. Tipo: ${r.tipo_capo}. Taglia: ${r.taglia}. Condizioni: ottime (usato).
+Cerca su Vinted Italia e sugli altri siti dell'usato (Vinted, Depop, Subito, eBay usato) annunci simili: stessa marca e stesso tipo di capo, possibilmente stesso modello.
+Poi consiglia il prezzo da mettere su Vinted per vendere in tempi ragionevoli. Tieni conto che su Vinted arrivano offerte (metti un prezzo che lasci un 10-15% di margine di trattativa).
+Rispondi SOLO con un JSON, senza altro testo:
+{"prezzo_consigliato":numero,"vendita_rapida":numero,"min":numero,"max":numero,"esempi":[{"titolo":"...","prezzo":numero,"sito":"..."}],"spiegazione":"1-2 frasi in italiano"}`;
+  const leggi=j=>{const c=j.candidates?.[0];const t=(c?.content?.parts||[]).map(p=>p.text||"").join("");const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error("risposta senza prezzi");
+    const o=JSON.parse(m[0]);o.fonti=(c.groundingMetadata?.groundingChunks||[]).map(x=>x.web).filter(Boolean).slice(0,6);return o};
+  try{r.ricerca={...leggi(await gemini(cfg.mTxt,[{text:q}],{tools:[{google_search:{}}]})),stato:"web"}}
+  catch(e1){console.warn("ricerca web:",e1.message);
+    try{r.ricerca={...leggi(await gemini(cfg.mTxt,[{text:q.replace("Cerca su Vinted","In base a quello che sai dei prezzi su Vinted").replace(/"esempi":\[[^\]]*\],/,"")}])),stato:"stima"}}
+    catch(e2){r.ricerca={stato:"errore",msg:e2.message}}}
+  if(r===ultimo){renderRicerca(r);salvaStoricoAgg(r)}
+}
+function renderRicerca(r){
+  const x=r.ricerca,el=$("#prezzoRicerca");if(!el)return;
+  if(!x){el.innerHTML="";return}
+  if(x.stato=="cerco"){el.innerHTML='<div class="muted"><span class="spin" style="border-top-color:#ff6b4a"></span>Cerco i prezzi di capi simili...</div>';return}
+  if(x.stato=="errore"){el.innerHTML=`<div class="warn">Prezzi non trovati: ${esc(x.msg.slice(0,90))}</div>`;return}
+  const tuo=r.prezzo_utente?`<div class="muted">Il tuo prezzo: <b>${fmt(r.prezzo_utente)}</b>${x.prezzo_consigliato?(r.prezzo_utente>x.max?" · più alto del mercato":r.prezzo_utente<x.min?" · più basso del mercato":" · in linea col mercato"):""}</div>`:"";
+  el.innerHTML=`<div class="card" style="background:#111;margin:0">
+    <h2>${x.stato=="web"?"💡 Prezzo consigliato (cercato sul mercato)":"💡 Prezzo consigliato (stima AI, senza ricerca)"}</h2>
+    <div class="price">${fmt(x.prezzo_consigliato)}</div>
+    <div class="chips"><span class="chip">Vendita rapida: ${fmt(x.vendita_rapida)}</span><span class="chip">Mercato: ${fmt(x.min)}–${fmt(x.max)}</span></div>
+    ${tuo}<p class="muted">${esc(x.spiegazione||"")}</p>
+    ${(x.esempi||[]).length?"<div class='muted'><b>Annunci simili:</b><br>"+x.esempi.slice(0,6).map(e=>`• ${esc(e.titolo)} — ${fmt(e.prezzo)} (${esc(e.sito||"")})`).join("<br>")+"</div>":""}
+    ${(x.fonti||[]).length?"<div class='muted' style='margin-top:6px'>Fonti: "+x.fonti.map(f=>`<a href="${esc(f.uri)}" target="_blank" style="color:#9ad">${esc(f.title||"link")}</a>`).join(" · ")+"</div>":""}
+    ${x.stato=="stima"?"<div class='warn'>Per cercare i prezzi veri su internet la chiave Gemini deve avere la fatturazione attiva.</div>":""}
+    <button class="btn sec" id="usaPrezzo">Usa ${fmt(x.prezzo_consigliato)}</button>
+    <button class="btn sec" id="usaRapido">Usa ${fmt(x.vendita_rapida)} (vendita rapida)</button></div>`;
+  const usa=v=>{$("#prezzo").value=v;r.prezzo=v;r.prezzo_utente=v;$("#prezzoOut").textContent=fmt(v);renderRicerca(r);toast("Prezzo impostato: "+fmt(v))};
+  $("#usaPrezzo").onclick=()=>usa(x.prezzo_consigliato);$("#usaRapido").onclick=()=>usa(x.vendita_rapida);
+}
+function salvaStoricoAgg(r){const s=getStorico();const i=s.findIndex(x=>x.data==r.data);if(i>=0){s[i]=r;localStorage.rivoStorico=JSON.stringify(s)}}
+
 const fmt=n=>n?("€"+(+n).toFixed(2).replace(".00","").replace(".",",")):"—";
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function alertBox(m){toast("⚠️ "+m.slice(0,120));console.error(m)}
@@ -331,8 +372,23 @@ async function enhOne(u){
   try{return {url:await coverOpenAI(ENH_PROMPT,[u],"auto"),da:"ChatGPT"}}
   catch(e1){console.warn("ChatGPT:",e1.message);
     try{return {url:await coverGemini(ENH_PROMPT,[u],false),da:"Gemini"}}
-    catch(e2){throw new Error("ChatGPT: "+e1.message+" | Gemini: "+e2.message)}}
+    catch(e2){console.warn("Gemini:",e2.message);
+      return {url:await autoLuce(u),da:"il telefono (senza AI: solo luce e colori, le pieghe restano)"}}}
 }
+// miglioramento gratis sul telefono: bilanciamento del bianco, più luce, colori più vivi, un po' di nitidezza
+function autoLuce(u){return new Promise(res=>{const im=new Image();im.onload=()=>{
+  const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data,n=p.length/4;
+  const lo=[0,0,0],hi=[255,255,255];
+  for(let ch=0;ch<3;ch++){const h=new Uint32Array(256);for(let i=ch;i<p.length;i+=4)h[p[i]]++;let a=0;for(let v=0;v<256;v++){a+=h[v];if(a>n*.01){lo[ch]=v;break}}a=0;for(let v=255;v>=0;v--){a+=h[v];if(a>n*.01){hi[ch]=v;break}}}
+  const L=Math.min(...lo);lo[0]=lo[1]=lo[2]=L; // neri uguali per tutti i canali: il nero resta nero (niente dominante blu)
+  const H=Math.max(...hi);for(let ch=0;ch<3;ch++)hi[ch]=Math.round(H-(H-hi[ch])*.35); // bilanciamento del bianco leggero: i colori del capo restano fedeli
+  const lut=[0,1,2].map(ch=>{const t=new Uint8ClampedArray(256),r=Math.max(1,hi[ch]-lo[ch]);for(let v=0;v<256;v++){let y=(v-lo[ch])/r;y=Math.min(1,Math.max(0,y));y=Math.pow(y,.8);t[v]=y*255}return t});
+  for(let i=0;i<p.length;i+=4){let r=lut[0][p[i]],g=lut[1][p[i+1]],b=lut[2][p[i+2]];const l=.299*r+.587*g+.114*b;
+    p[i]=l+(r-l)*1.08;p[i+1]=l+(g-l)*1.08;p[i+2]=l+(b-l)*1.08}
+  x.putImageData(d,0,0);
+  const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const y=o.getContext("2d");y.filter="contrast(1.05)";y.drawImage(c,0,0);
+  res(o.toDataURL("image/jpeg",.92))};im.src=u})}
 function baHTML(i,prima,dopo,da){return `<div style="margin-bottom:14px"><div class="ba" data-ba="${i}"><img src="${prima}"><div class="after"><img src="${dopo}"></div><div class="bar"></div><span class="tag" style="left:8px">Prima</span><span class="tag" style="right:8px">Dopo</span></div><div class="muted">foto ${i+1} · fatta con ${da}</div><button class="btn sec" data-sv="${i}">⬇️ Salva</button></div>`}
 function wireBA(el){
   const after=el.querySelector(".after"),img=after.querySelector("img"),bar=el.querySelector(".bar");
