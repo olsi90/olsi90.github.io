@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#151515">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -115,16 +116,18 @@ textarea{min-height:90px;resize:vertical}
       <div class="chips" id="vendita"></div>
     </div>
     <div class="card">
-      <h2>Foto migliorata con AI</h2>
-      <p class="muted">Pulisce sfondo, luce e colori della prima foto. Il capo e il logo restano identici. Costa 1 generazione Gemini.</p>
-      <button class="btn sec" id="enh">🪄 Migliora la copertina</button>
-      <div id="baWrap" class="hidden" style="margin-top:12px">
-        <div class="ba" id="ba">
-          <img id="baBefore"><div class="after" id="baAfter"><img id="baAfterImg"></div>
-          <div class="bar" id="baBar"></div><span class="tag" style="left:8px">Prima</span><span class="tag" style="right:8px">Dopo</span>
-        </div>
-        <button class="btn sec" id="dl">⬇️ Salva la foto migliorata</button>
-      </div>
+      <h2>Copertina con modella/o</h2>
+      <p class="muted">La tua persona fissa (⚙︎ Riferimenti) indossa il capo, nella tua stanza o sulla neve per i capi da sci. Prima prova ChatGPT, se non riesce usa Gemini. Unisex = 2 copertine.</p>
+      <button class="btn" id="cover">📸 Crea la copertina</button>
+      <div id="covers" style="margin-top:12px"></div>
+    </div>
+    <button class="btn" id="egla" style="background:#2aabee;color:#fff">✈️ Manda a Egla (Telegram)</button>
+    <p class="muted" style="text-align:center;margin:6px 0 14px">Si apre la condivisione: scegli Telegram → gruppo EGLA VINTED 2026. Poi copertina e bozza Vinted le faccio io.</p>
+    <div class="card">
+      <h2>Foto migliorate · prima / dopo</h2>
+      <p class="muted">Rifà TUTTE le tue foto più professionali: capo stirato, molta più luce, colori veri, sfondo pulito. Capo, logo ed etichette restano identici. Prima ChatGPT, se non riesce Gemini. Trascina il cursore per confrontare.</p>
+      <button class="btn" id="enh">🪄 Migliora tutte le foto</button>
+      <div id="enhList" style="margin-top:12px"></div>
     </div>
     <button class="btn sec" id="rifai">↻ Rifai i testi</button>
     <button class="btn sec" id="nuovoCapo">+ Nuovo capo</button>
@@ -148,18 +151,29 @@ textarea{min-height:90px;resize:vertical}
     <button class="btn" id="salva">Salva</button>
     <button class="btn sec" id="test">Prova la chiave</button>
   </div>
+  <div class="card">
+    <h2>Chiave ChatGPT (copertine)</h2>
+    <p class="muted">Da platform.openai.com → API keys (a pagamento, qualche centesimo a foto). Se è vuota o ChatGPT non riesce, le copertine le fa Gemini. Resta solo su questo telefono.</p>
+    <input id="okey" type="password" placeholder="sk-...">
+    <label>Modelli ChatGPT immagini (in ordine, separati da virgola)</label><input id="mOai">
+    <button class="btn sec" id="salva2">Salva</button>
+  </div>
+  <div class="card">
+    <h2>Riferimenti copertina</h2>
+    <p class="muted">Le tue foto fisse: RIF_DONNA, RIF_UOMO e, per i capi da sci, RIF_SCI_DONNA e RIF_SCI_UOMO. Restano solo su questo telefono.</p>
+    <div id="rifs"></div>
+  </div>
 </section>
 </main>
 <div id="toast"></div>
 
 <script>
 const $=s=>document.querySelector(s);
-const DEF={mTxt:"gemini-3.8-flash",mImg:"gemini-3.1-flash-image",firma:"Spedizione veloce, imballata con cura 📦\nFai pure un'offerta o chiedimi altre foto ✨"};
+const DEF={mTxt:"gemini-3.8-flash",mImg:"gemini-3.1-flash-image",mOai:"gpt-image-2,gpt-image-1.5,gpt-image-1",firma:"Spedizione veloce, imballata con cura 📦\nFai pure un'offerta o chiedimi altre foto ✨"};
 const cfg=Object.assign({},DEF,JSON.parse(localStorage.rivoCfg||"{}"));
 let foto=[];       // {data (base64 jpeg), url}
 let genere="";
 let ultimo=null;   // ultimo risultato
-let enhanced=null; // base64 immagine migliorata
 
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)}
 
@@ -258,6 +272,9 @@ const SCHEMA={type:"OBJECT",properties:{
   motivo_prezzo:{type:"STRING"},domanda:{type:"STRING",description:"alta, media o bassa"},
   tempo_vendita:{type:"STRING",description:"es. 3-7 giorni"},
   consigli:{type:"ARRAY",items:{type:"STRING"}},
+  da_sci:{type:"BOOLEAN",description:"true se è abbigliamento da sci o da neve"},
+  capo_en:{type:"STRING",description:"descrizione in inglese del capo per un generatore di immagini: tipo, colore esatto, tessuto, logo/scritte e posizione, dettagli (zip, cappuccio, tasche, costine)"},
+  sotto_en:{type:"STRING",description:"in inglese, cosa indossare sotto per non rubare la scena, es. black trousers / neutral jeans; per i pantaloni: a plain fitted top"},
   hashtag:{type:"ARRAY",items:{type:"STRING"},description:"3-6 hashtag, gli stessi messi in fondo alla descrizione"},
   correzioni:{type:"ARRAY",items:{type:"STRING"}},
   dubbi:{type:"ARRAY",items:{type:"STRING"}}},
@@ -296,7 +313,7 @@ function mostra(r){
   $("#prezzoOut").textContent=fmt(r.prezzo)+(r.prezzo_min&&r.prezzo_max?`  ·  ${fmt(r.prezzo_min)}–${fmt(r.prezzo_max)}`:"");
   $("#prezzoWhy").textContent=r.motivo_prezzo||"";
   $("#vendita").innerHTML=[r.domanda&&"Domanda: "+r.domanda,r.tempo_vendita&&"Si vende in: "+r.tempo_vendita,...(r.consigli||[])].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join("");
-  $("#baWrap").classList.add("hidden");enhanced=null;
+  migliorate=[];$("#enhList").innerHTML="";copertine=[];$("#covers").innerHTML="";$("#cover").textContent="📸 Crea la copertina";
   $("#risultato").scrollIntoView({behavior:"smooth"});
 }
 const fmt=n=>n?("€"+(+n).toFixed(2).replace(".00","").replace(".",",")):"—";
@@ -307,29 +324,127 @@ document.querySelectorAll(".copy").forEach(b=>b.onclick=async()=>{await navigato
 $("#titolo").oninput=()=>$("#lenTit").textContent=$("#titolo").innerText.trim().length+" caratteri";
 $("#nuovoCapo").onclick=()=>{foto=[];renderThumbs();["prezzo","taglia","note"].forEach(i=>$("#"+i).value="");$("#risultato").classList.add("hidden");scrollTo({top:0,behavior:"smooth"})};
 
-// ---------- foto migliorata
+// ---------- foto migliorate (tutte), prima ChatGPT poi Gemini, con prima/dopo
+const ENH_PROMPT="Make this a professional product photo for a Vinted listing: same garment, same angle and framing. Iron out all wrinkles and creases so the fabric looks freshly pressed and neatly laid out. Much brighter, soft, even studio-like daylight, no harsh shadows, no yellow cast; true-to-life vivid colours; crisp fabric texture; clean, tidy background (same surface, no clutter). Do NOT change the garment's shape, seams, colour, logo, lettering, labels or any detail; do not invent anything; keep real defects. If the photo shows a label or a measuring tape, only improve light and sharpness: every letter and number must stay identical and readable. Photorealistic smartphone photo, not a render.";
+let migliorate=[]; // indice foto -> {url,da}
+async function enhOne(u){
+  try{return {url:await coverOpenAI(ENH_PROMPT,[u],"auto"),da:"ChatGPT"}}
+  catch(e1){console.warn("ChatGPT:",e1.message);
+    try{return {url:await coverGemini(ENH_PROMPT,[u],false),da:"Gemini"}}
+    catch(e2){throw new Error("ChatGPT: "+e1.message+" | Gemini: "+e2.message)}}
+}
+function baHTML(i,prima,dopo,da){return `<div style="margin-bottom:14px"><div class="ba" data-ba="${i}"><img src="${prima}"><div class="after"><img src="${dopo}"></div><div class="bar"></div><span class="tag" style="left:8px">Prima</span><span class="tag" style="right:8px">Dopo</span></div><div class="muted">foto ${i+1} · fatta con ${da}</div><button class="btn sec" data-sv="${i}">⬇️ Salva</button></div>`}
+function wireBA(el){
+  const after=el.querySelector(".after"),img=after.querySelector("img"),bar=el.querySelector(".bar");
+  const set=pct=>{const w=el.clientWidth;after.style.left=pct+"%";img.style.left=(-w*pct/100)+"px";img.style.width=w+"px";bar.style.left=pct+"%"};
+  const at=e=>{const r=el.getBoundingClientRect();set(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)))};
+  el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);at(e)});
+  el.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType=="touch")at(e)});
+  el.querySelector("img").onload=()=>set(50);set(50);
+}
 $("#enh").onclick=async()=>{
-  if(!foto.length)return;
-  const b=$("#enh");b.disabled=true;b.innerHTML='<span class="spin"></span>Sto migliorando la foto...';
-  try{
-    const p=`Migliora questa foto di un capo d'abbigliamento per un annuncio Vinted, come se fosse scattata da un fotografo professionista con lo smartphone: luce naturale morbida e uniforme, colori fedeli all'originale, nitidezza del tessuto, sfondo pulito e ordinato (stesso tipo di superficie, senza oggetti in giro), capo ben centrato e steso dritto. NON cambiare il capo: stessa forma, stesse cuciture, stesso colore, stesso logo e stesse scritte, nessun dettaglio inventato. Niente testo aggiunto, niente filigrane. Risultato realistico, non da render.`;
-    const j=await gemini(cfg.mImg,[{text:p},{inline_data:{mime_type:"image/jpeg",data:foto[0].data}}],{generationConfig:{responseModalities:["IMAGE"]}});
-    const part=j.candidates?.[0]?.content?.parts?.find(x=>x.inline_data||x.inlineData);
-    if(!part)throw new Error("Gemini non ha restituito un'immagine. Riprova.");
-    const d=part.inline_data||part.inlineData;
-    enhanced=`data:${d.mime_type||d.mimeType};base64,${d.data}`;
-    $("#baBefore").src=foto[0].url;$("#baAfterImg").src=enhanced;$("#baWrap").classList.remove("hidden");setBA(50);
-  }catch(e){alertBox(e.message)}
-  b.disabled=false;b.textContent="🪄 Migliora la copertina";
+  if(!foto.length)return toast("Aggiungi le foto");
+  const b=$("#enh");b.disabled=true;migliorate=[];$("#enhList").innerHTML="";
+  for(const [i,f] of foto.entries()){
+    b.innerHTML=`<span class="spin"></span>Foto ${i+1} di ${foto.length}...`;
+    try{
+      const r=await enhOne(f.url);migliorate[i]=r;
+      $("#enhList").insertAdjacentHTML("beforeend",baHTML(i,f.url,r.url,r.da));
+      wireBA($("#enhList").querySelector(`[data-ba="${i}"]`));
+      $("#enhList").querySelector(`[data-sv="${i}"]`).onclick=()=>salvaImg(r.url,`foto-${i+1}-migliorata.png`);
+    }catch(e){alertBox("Foto "+(i+1)+": "+e.message)}
+  }
+  b.disabled=false;b.textContent="🪄 Rifai tutte le foto";
 };
-function setBA(pct){const w=$("#ba").clientWidth;$("#baAfter").style.left=pct+"%";$("#baAfterImg").style.left=(-w*pct/100)+"px";$("#baAfterImg").style.width=w+"px";$("#baBar").style.left=pct+"%"}
-$("#ba").addEventListener("pointermove",e=>{if(e.buttons||e.pointerType=="touch"){const r=$("#ba").getBoundingClientRect();setBA(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)))}});
-$("#ba").addEventListener("pointerdown",e=>{$("#ba").setPointerCapture(e.pointerId);const r=$("#ba").getBoundingClientRect();setBA((e.clientX-r.left)/r.width*100)});
-$("#dl").onclick=async()=>{
-  const blob=await (await fetch(enhanced)).blob();
-  const file=new File([blob],"copertina-rivo.jpg",{type:blob.type});
+
+// ---------- impostazioni ChatGPT + riferimenti
+$("#okey").value=cfg.okey||"";$("#mOai").value=cfg.mOai;
+$("#salva2").onclick=()=>{cfg.okey=$("#okey").value.trim();cfg.mOai=$("#mOai").value.trim()||DEF.mOai;localStorage.rivoCfg=JSON.stringify(cfg);toast("Salvato ✓")};
+const RIF=["RIF_DONNA","RIF_UOMO","RIF_SCI_DONNA","RIF_SCI_UOMO"];
+function renderRifs(){
+  $("#rifs").innerHTML=RIF.map(r=>{const u=localStorage["rivo_"+r];return `<div class="hist"><img src="${u||"icons/icon-192.png"}" style="${u?"":"opacity:.25"}"><div class="t">${r}<div class="muted">${u?"caricato ✓":"manca"}</div></div><button class="copy" data-r="${r}">${u?"Cambia":"Carica"}</button></div>`}).join("");
+  $("#rifs").querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=async()=>{const f=await resize(i.files[0],1024);try{localStorage["rivo_"+b.dataset.r]=f.url;renderRifs();toast("Riferimento salvato ✓")}catch(e){toast("Foto troppo grande")}};i.click()});
+}
+renderRifs();
+
+// ---------- copertina: prima ChatGPT, poi Gemini
+const Q_BLOCK="Image quality: looks like it was shot on a 10,000-euro professional full-frame camera (Sony A1 / Canon R5, 50mm f/1.8 lens), 8K detail, hyper-realistic, not AI. Professional beautiful lighting: large soft key light from the front-side plus a subtle rim light that separates the person from the background and makes the garment's shape and fabric texture pop; rich, true-to-life colours that make the garment stand out. Real human face with natural skin texture, visible pores and tiny imperfections, no plastic skin, no beauty filter. The garment is razor-sharp and the hero of the image.";
+function coverPrompt(r,sci){
+  const capo=r.capo_en||r.titolo, sotto=r.sotto_en||"black trousers or neutral jeans";
+  const lungo=/tuta|salopette|pantalon/i.test(r.tipo_capo||"");
+  if(sci)return `Vertical 3:4. Hyper-realistic photo taken by a professional photographer at a sunny ski resort in the Alps: snowy slope, ski lifts and snowy mountains softly blurred behind, bright winter sun with clean snow reflections. Use the FIRST attached photo as the fixed reference: the SAME person (face, hair) and the same ski scene. The person stands on the snow with free hands (no skis, no poles), natural confident pose, wearing EXACTLY the ski garment shown in the other attached photos: ${capo}. Do not change its colour, logo, lettering, details or fit. ${lungo?"Full body from head to feet, boots visible.":"Framing from head to mid-thigh."} Not a selfie. ${Q_BLOCK}`;
+  return `Vertical 3:4. Use the FIRST attached photo as the fixed style reference: keep EXACTLY the same person (face, hair, nails, jewellery), the same room, the same mirror-selfie pose with the black iPhone, the same light and the same framing (${lungo?"full body from head to feet, shoes visible":"head to mid-thigh"}). Only change the clothes. The person now wears EXACTLY the garment shown in the other attached photos: ${capo}. Do not change its colour, logo, lettering, details or fit. The garment must be the hero of the photo: centered, filling most of the frame, perfectly worn, crisp fabric texture, true colours. In the hands ONLY the phone; the phone and hands must not cover any logo or detail. Underneath: ${sotto}. Hyper-realistic real iPhone photo, natural skin, no AI look. ${Q_BLOCK}`;
+}
+const b64blob=(u)=>fetch(u).then(r=>r.blob());
+async function coverOpenAI(prompt,imgs,size="1024x1536"){
+  if(!cfg.okey)throw new Error("nessuna chiave ChatGPT");
+  let err;
+  for(const m of cfg.mOai.split(",").map(x=>x.trim()).filter(Boolean)){
+    const fd=new FormData();fd.append("model",m);fd.append("prompt",prompt);fd.append("size",size);fd.append("quality","high");fd.append("n","1");
+    for(const [i,u] of imgs.entries())fd.append("image[]",await b64blob(u),`ref${i}.jpg`);
+    const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+cfg.okey},body:fd});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.data?.[0]?.b64_json)return "data:image/png;base64,"+j.data[0].b64_json;
+    err=new Error(r.status+" "+(j.error?.message||"ChatGPT non ha dato l'immagine"));
+    if(!/model|does not exist|not found|404|400/i.test(err.message))throw err; // modello sbagliato → prova il successivo
+  }
+  throw err;
+}
+async function coverGemini(prompt,imgs,verticale=true){
+  const parts=[{text:prompt},...imgs.map(u=>({inline_data:{mime_type:"image/jpeg",data:u.split(",")[1]}}))];
+  const j=await gemini(cfg.mImg,parts,{generationConfig:verticale?{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"3:4"}}:{responseModalities:["IMAGE"]}});
+  const p=j.candidates?.[0]?.content?.parts?.find(x=>x.inline_data||x.inlineData);
+  if(!p)throw new Error("Gemini non ha dato l'immagine");
+  const d=p.inline_data||p.inlineData;return `data:${d.mime_type||d.mimeType};base64,${d.data}`;
+}
+let copertine=[];
+$("#cover").onclick=async()=>{
+  if(!ultimo||!foto.length)return toast("Prima crea l'annuncio");
+  const g=(genere||ultimo.genere||"UNISEX").toUpperCase();
+  const sci=!!ultimo.da_sci;
+  const chi=g.includes("UOMO")?["UOMO"]:g.includes("DONNA")?["DONNA"]:["DONNA","UOMO"];
+  const b=$("#cover");b.disabled=true;copertine=[];$("#covers").innerHTML="";
+  for(const p of chi){
+    const rif=localStorage["rivo_RIF_"+(sci?"SCI_":"")+p]||localStorage["rivo_RIF_"+p];
+    if(!rif){toast("Manca il riferimento "+p+": caricalo in ⚙︎");continue}
+    const imgs=[rif,...foto.slice(0,3).map(f=>f.url)], prompt=coverPrompt(ultimo,sci);
+    let url,da="ChatGPT";
+    b.innerHTML=`<span class="spin"></span>Copertina ${p.toLowerCase()} con ChatGPT...`;
+    try{url=await coverOpenAI(prompt,imgs)}catch(e1){
+      console.warn("ChatGPT:",e1.message);da="Gemini";
+      b.innerHTML=`<span class="spin"></span>ChatGPT non riesce, provo Gemini...`;
+      try{url=await coverGemini(prompt,imgs)}catch(e2){alertBox("ChatGPT: "+e1.message+" | Gemini: "+e2.message);continue}
+    }
+    copertine.push({url,da,p});
+    $("#covers").insertAdjacentHTML("beforeend",`<div style="margin-bottom:12px"><img src="${url}" style="width:100%;border-radius:12px"><div class="muted">${p.toLowerCase()} · fatta con ${da}</div><button class="btn sec" data-dl="${copertine.length-1}">⬇️ Salva</button></div>`);
+  }
+  $("#covers").querySelectorAll("[data-dl]").forEach(x=>x.onclick=()=>salvaImg(copertine[+x.dataset.dl].url,`copertina-${copertine[+x.dataset.dl].p.toLowerCase()}.png`));
+  b.disabled=false;b.textContent="📸 Rifai la copertina";
+};
+async function salvaImg(url,nome){
+  const blob=await b64blob(url);const file=new File([blob],nome,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){}}
-  const a=document.createElement("a");a.href=enhanced;a.download="copertina-rivo.jpg";a.click();
+  const a=document.createElement("a");a.href=url;a.download=nome;a.click();
+}
+
+// ---------- Manda a Egla: condivisione verso il gruppo Telegram (il messaggio parte dall'utente, così il flusso lo legge)
+$("#egla").onclick=async()=>{
+  if(!foto.length)return toast("Aggiungi le foto");
+  const prezzo=$("#prezzo").value.trim(),taglia=$("#taglia").value.trim(),g=genere||(ultimo?.genere||"").toUpperCase();
+  if(!prezzo||!taglia||!g)return toast("Per Egla servono prezzo, taglia e genere");
+  const nome=(ultimo?.titolo||"").replace(/,?\s*taglia.*$/i,"").trim();
+  const righe=[nome,$("#note").value.trim(),`PREZZO ${prezzo}€`,`TAGLIA ${taglia}`,g];
+  if(copertine.length)righe.push(`(copertina già fatta in Rivo con ${copertine.map(c=>c.da).join(" + ")}: è la prima foto, non rifarla)`);
+  if(migliorate.filter(Boolean).length)righe.push("(foto già migliorate in Rivo: non rifarle)");
+  const testo=righe.filter(Boolean).join("\n");
+  const files=[];
+  for(const [i,c] of copertine.entries())files.push(new File([await b64blob(c.url)],`00_copertina_${i}.png`,{type:"image/png"}));
+  for(const [i,f] of foto.entries()){const m=migliorate[i];files.push(new File([await b64blob(m?m.url:f.url)],`foto_${i+1}.${m?"png":"jpg"}`,{type:m?"image/png":"image/jpeg"}))}
+  try{await navigator.clipboard.writeText(testo)}catch(e){}
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files,text:testo});toast("Se il testo non c'è, incollalo: è già copiato");return}catch(e){if(e.name=="AbortError")return}
+  }
+  toast("Il telefono non condivide le foto da qui: testo copiato, mandale a mano");
 };
 
 // ---------- storico
