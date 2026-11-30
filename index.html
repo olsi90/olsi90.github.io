@@ -228,7 +228,8 @@ REGOLE FERREE
   Uomo giacche/maglie IT: 44 XS, 46 S, 48 M, 50 L, 52 XL, 54 XXL, 56 3XL.
   Donna IT: 38 XS, 40 S, 42 M, 44 L, 46 XL, 48 XXL (EU/FR = IT meno 4: 36 S, 38 M, 40 L).
   Jeans W: 28 XS, 30 S, 32 M, 34 L, 36 XL. Bambino: età/altezza.
-  Se ambigua (EU/IT/UK/US) o illeggibile, mettila in "dubbi". La taglia data dall'utente vince.
+  Se ambigua (EU/IT/UK/US) o illeggibile, mettila in "dubbi". La taglia data dall'utente vince SEMPRE, anche se l'etichetta dice altro (l'utente prova i capi addosso): usala tale e quale in titolo, descrizione e campo taglia, non correggerla e non metterla nei dubbi (aggiungi solo la lettera se lui dà il numero, es. 48 → 48 (M)).
+  MAI indovinare la taglia dalla forma del capo: se non la dà l'utente e non si LEGGE su un'etichetta, nel campo taglia scrivi "da verificare", nella descrizione "• Taglia: da verificare" e nel titolo finisci con "taglia ?".
 - TITOLO: [Tipo capo] [donna/uomo/unisex], [Marca + linea], [1-2 parole cercate e VERE: vintage, oversize, bomber, trapuntato, cappuccio, zip, logo, crop, lana, pelle...], [colore principale], taglia [X]. Usa le virgole tra le parti. Solo il colore principale. Max 70 caratteri. Niente emoji, niente MAIUSCOLO, niente "!!!", "originale", "affare", MAI il prezzo.
 - DESCRIZIONE, esattamente in questo formato:
 🖤 <Tipo capo> <dettaglio> <Marca> <colore>, come nuova/o
@@ -239,6 +240,9 @@ REGOLE FERREE
 • Condizioni: ottime
 • Misure indicative (capo in piano): ascella-ascella ..., lunghezza ..., spalle ..., manica ...
 <FIRMA>
+
+<3-6 hashtag>
+- HASHTAG: alla fine della descrizione, dopo la firma e una riga vuota, metti da 3 a 6 hashtag specifici per QUESTO capo, in minuscolo e senza spazi né accenti: marca (#nike, #calvinklein), tipo di capo (#giubbotto, #maglia), stile o dettaglio vero (#bomber, #vintage, #streetwear), eventualmente colore o genere (#nero, #donna). Niente hashtag generici o falsi (#nuovo, #originale, #affare) e niente marche che il capo non è.
 - MISURE: scrivile solo se si leggono bene sul metro o se le dà l'utente; altrimenti "da completare" e niente numeri inventati.
 - CONDIZIONI: sempre "ottime". Mai "usata", "segni di usura", "difetti" se l'utente non lo scrive.
 - Niente qualità che non si vedono (caldo, impermeabile, traspirante...). Ortografia perfetta.
@@ -254,6 +258,7 @@ const SCHEMA={type:"OBJECT",properties:{
   motivo_prezzo:{type:"STRING"},domanda:{type:"STRING",description:"alta, media o bassa"},
   tempo_vendita:{type:"STRING",description:"es. 3-7 giorni"},
   consigli:{type:"ARRAY",items:{type:"STRING"}},
+  hashtag:{type:"ARRAY",items:{type:"STRING"},description:"3-6 hashtag, gli stessi messi in fondo alla descrizione"},
   correzioni:{type:"ARRAY",items:{type:"STRING"}},
   dubbi:{type:"ARRAY",items:{type:"STRING"}}},
   required:["tipo_capo","marca","colore","taglia","titolo","descrizione","prezzo","dubbi"]};
