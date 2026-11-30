@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151515">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Rivo · annunci Vinted in un attimo</title>
+<style>
+:root{--bg:#151515;--card:#1f1f1f;--line:#2e2e2e;--txt:#f3f0ea;--mut:#9a958c;--acc:#ff6b4a;--ok:#4ad295;--warn:#ffc34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;padding:0 0 90px}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.logo{font-weight:900;font-size:24px;letter-spacing:-.5px}.logo b{color:var(--acc)}
+nav{display:flex;gap:6px}
+nav button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:20px;padding:6px 12px;font-size:14px}
+nav button.on{color:var(--txt);border-color:var(--acc)}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,textarea,select{width:100%;background:#111;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font:inherit}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:11px 4px;border-radius:10px;border:1px solid var(--line);background:#111;color:var(--mut);font-weight:700}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#151515}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-weight:800;font-size:17px;background:var(--acc);color:#151515;margin-top:14px}
+.btn.sec{background:#2a2a2a;color:var(--txt);font-weight:700;font-size:15px;padding:12px}
+.btn:disabled{opacity:.5}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mut)}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.thumbs div{position:relative}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.thumbs span{position:absolute;top:3px;right:3px;background:#000a;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:13px}
+.thumbs .first::after{content:"copertina";position:absolute;left:4px;bottom:4px;font-size:10px;background:var(--acc);color:#151515;padding:1px 5px;border-radius:6px;font-weight:700}
+.out{white-space:pre-wrap;background:#111;border:1px solid var(--line);border-radius:10px;padding:12px;outline:none}
+.copy{float:right;background:none;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:4px 10px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#111;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:13px}
+.warn{background:#3a2e12;border:1px solid #6b5418;color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
+.price{font-size:30px;font-weight:900;color:var(--ok)}
+.muted{color:var(--mut);font-size:13px}
+.ba{position:relative;overflow:hidden;border-radius:12px;touch-action:none;user-select:none}
+.ba img{display:block;width:100%}
+.ba .after{position:absolute;inset:0;overflow:hidden}
+.ba .after img{position:absolute;top:0;left:0;height:100%;width:auto;max-width:none}
+.ba .bar{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 8px #000}
+.ba .tag{position:absolute;top:8px;font-size:11px;background:#000a;padding:2px 7px;border-radius:6px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #1515154d;border-top-color:#151515;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hist{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist img{width:54px;height:54px;object-fit:cover;border-radius:8px}
+.hist .t{flex:1;font-size:14px}
+.hidden{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 16px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">riv<b>o</b></div>
+  <nav>
+    <button data-v="nuovo" class="on">Nuovo</button>
+    <button data-v="storico">Storico</button>
+    <button data-v="impost">⚙︎</button>
+  </nav>
+</header>
+
+<main>
+<!-- NUOVO -->
+<section id="v-nuovo">
+  <div class="card">
+    <h2>1 · Foto del capo</h2>
+    <div class="drop" id="drop">📸 Tocca per scattare o scegliere 1-8 foto<br><span class="muted">metti anche l'etichetta marca/taglia: la legge da sola</span></div>
+    <input type="file" id="file" accept="image/*" multiple class="hidden">
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Dati che sai tu</h2>
+    <label>Genere</label>
+    <div class="seg" id="genere">
+      <button data-g="DONNA">Donna</button><button data-g="UOMO">Uomo</button><button data-g="UNISEX">Unisex</button>
+    </div>
+    <div class="row">
+      <div><label>Prezzo € (vuoto = te lo suggerisco)</label><input id="prezzo" inputmode="decimal" placeholder="es. 25"></div>
+      <div><label>Taglia (vuoto = dall'etichetta)</label><input id="taglia" placeholder="es. 48 o M"></div>
+    </div>
+    <label>Note tue (facoltative)</label>
+    <textarea id="note" placeholder="es. maglia Calvin Klein verde, misure 52 ascella-ascella, 68 lunghezza"></textarea>
+    <button class="btn" id="go">✨ Crea l'annuncio</button>
+  </div>
+
+  <div id="risultato" class="hidden">
+    <div class="card">
+      <h2>Titolo <button class="copy" data-c="titolo">Copia</button></h2>
+      <div class="out" id="titolo" contenteditable></div>
+      <div class="muted" id="lenTit"></div>
+    </div>
+    <div class="card">
+      <h2>Descrizione <button class="copy" data-c="descr">Copia</button></h2>
+      <div class="out" id="descr" contenteditable></div>
+    </div>
+    <div class="card">
+      <h2>Campi Vinted</h2>
+      <div class="chips" id="campi"></div>
+      <div id="dubbi"></div>
+    </div>
+    <div class="card">
+      <h2>Prezzo e vendita</h2>
+      <div class="price" id="prezzoOut"></div>
+      <div class="muted" id="prezzoWhy"></div>
+      <div class="chips" id="vendita"></div>
+    </div>
+    <div class="card">
+      <h2>Foto migliorata con AI</h2>
+      <p class="muted">Pulisce sfondo, luce e colori della prima foto. Il capo e il logo restano identici. Costa 1 generazione Gemini.</p>
+      <button class="btn sec" id="enh">🪄 Migliora la copertina</button>
+      <div id="baWrap" class="hidden" style="margin-top:12px">
+        <div class="ba" id="ba">
+          <img id="baBefore"><div class="after" id="baAfter"><img id="baAfterImg"></div>
+          <div class="bar" id="baBar"></div><span class="tag" style="left:8px">Prima</span><span class="tag" style="right:8px">Dopo</span>
+        </div>
+        <button class="btn sec" id="dl">⬇️ Salva la foto migliorata</button>
+      </div>
+    </div>
+    <button class="btn sec" id="rifai">↻ Rifai i testi</button>
+    <button class="btn sec" id="nuovoCapo">+ Nuovo capo</button>
+  </div>
+</section>
+
+<!-- STORICO -->
+<section id="v-storico" class="hidden">
+  <div class="card"><h2>Ultimi annunci</h2><div id="lista"></div></div>
+</section>
+
+<!-- IMPOSTAZIONI -->
+<section id="v-impost" class="hidden">
+  <div class="card">
+    <h2>Chiave Gemini</h2>
+    <p class="muted">Prendila gratis su aistudio.google.com → "Get API key". Resta salvata solo su questo telefono.</p>
+    <input id="key" type="password" placeholder="AIza...">
+    <label>Modello testi</label><input id="mTxt">
+    <label>Modello foto</label><input id="mImg">
+    <label>Chiusura descrizione</label><textarea id="firma"></textarea>
+    <button class="btn" id="salva">Salva</button>
+    <button class="btn sec" id="test">Prova la chiave</button>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const DEF={mTxt:"gemini-3.8-flash",mImg:"gemini-3.1-flash-image",firma:"Spedizione veloce, imballata con cura 📦\nFai pure un'offerta o chiedimi altre foto ✨"};
+const cfg=Object.assign({},DEF,JSON.parse(localStorage.rivoCfg||"{}"));
+let foto=[];       // {data (base64 jpeg), url}
+let genere="";
+let ultimo=null;   // ultimo risultato
+let enhanced=null; // base64 immagine migliorata
+
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)}
+
+// ---------- navigazione
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));
+  ["nuovo","storico","impost"].forEach(x=>$("#v-"+x).classList.toggle("hidden",x!=v));
+  if(v=="storico")renderStorico();
+}
+
+// ---------- impostazioni
+function loadCfg(){$("#key").value=cfg.key||"";$("#mTxt").value=cfg.mTxt;$("#mImg").value=cfg.mImg;$("#firma").value=cfg.firma}
+loadCfg();
+$("#salva").onclick=()=>{cfg.key=$("#key").value.trim();cfg.mTxt=$("#mTxt").value.trim()||DEF.mTxt;cfg.mImg=$("#mImg").value.trim()||DEF.mImg;cfg.firma=$("#firma").value.trim()||DEF.firma;localStorage.rivoCfg=JSON.stringify(cfg);toast("Salvato ✓")};
+$("#test").onclick=async()=>{$("#salva").click();try{await gemini(cfg.mTxt,[{text:"Rispondi solo: ok"}]);toast("Chiave funzionante ✓")}catch(e){alertBox(e.message)}};
+if(!cfg.key)setTimeout(()=>{show("impost");toast("Inserisci prima la chiave Gemini")},300);
+
+// ---------- foto
+$("#drop").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{
+  for(const f of [...e.target.files].slice(0,8-foto.length)){foto.push(await resize(f,1280))}
+  e.target.value="";renderThumbs();
+};
+function resize(file,max){return new Promise(r=>{const img=new Image();img.onload=()=>{let{width:w,height:h}=img;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);const url=c.toDataURL("image/jpeg",.85);URL.revokeObjectURL(img.src);r({url,data:url.split(",")[1]})};img.src=URL.createObjectURL(file)})}
+function renderThumbs(){
+  $("#thumbs").innerHTML=foto.map((f,i)=>`<div class="${i?"":"first"}"><img src="${f.url}" data-i="${i}"><span data-x="${i}">✕</span></div>`).join("");
+  $("#thumbs").querySelectorAll("span").forEach(s=>s.onclick=()=>{foto.splice(+s.dataset.x,1);renderThumbs()});
+  $("#thumbs").querySelectorAll("img").forEach(m=>m.onclick=()=>{const i=+m.dataset.i;if(i){foto.unshift(foto.splice(i,1)[0]);renderThumbs();toast("Messa come copertina")}});
+}
+document.querySelectorAll("#genere button").forEach(b=>b.onclick=()=>{genere=b.dataset.g;document.querySelectorAll("#genere button").forEach(x=>x.classList.toggle("on",x==b))});
+
+// ---------- Gemini
+// se un modello è sovraccarico o non più disponibile, prova il successivo
+const RISERVA={txt:["gemini-3.5-flash","gemini-flash-latest"],img:["gemini-3.1-flash-image-preview","gemini-2.5-flash-image"]};
+async function gemini(model,parts,extra={}){
+  const lista=[model,...(RISERVA[model==cfg.mImg?"img":"txt"]||[])].filter((m,i,a)=>a.indexOf(m)==i);
+  let err;
+  for(const m of lista){
+    try{return await gemini1(m,parts,extra)}
+    catch(e){err=e;if(!/503|429|404|high demand|overloaded|no longer available|not found/i.test(e.message))throw e}
+  }
+  throw err;
+}
+async function gemini1(model,parts,extra){
+  if(!cfg.key)throw new Error("Manca la chiave Gemini: vai in ⚙︎");
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
+    body:JSON.stringify({contents:[{role:"user",parts}],...extra})});
+  const j=await r.json();
+  if(!r.ok)throw new Error(r.status+" "+(j.error?.message||"Errore"));
+  return j;
+}
+
+const REGOLE=`Sei un rivenditore professionista di abbigliamento usato su Vinted Italia. Guarda TUTTE le foto (capo, etichette marca, taglia e lavaggio, metro) e prepara l'annuncio.
+
+REGOLE FERREE
+- LA FOTO FA TESTO: marca, tipo di capo, colore e genere si decidono da quello che si vede. Se le note dell'utente dicono altro, correggi e segnalalo in "correzioni".
+- MARCA: leggila da logo, etichetta nel collo, cartellino, bottoni o zip. Scrivi la linea se si vede (Calvin Klein Jeans, Nike Air). Se non si legge con sicurezza metti marca "" e aggiungi una domanda in "dubbi". Mai scrivere "originale".
+- TIPO DI CAPO (decidi dalle foto, usa la STESSA parola in titolo, descrizione e categoria):
+  felpa = più pesante e CON CAPPUCCIO; una girocollo senza cappuccio, anche di cotone con costine, è una MAGLIA.
+  maglietta/t-shirt = cotone leggero a manica corta; maglia/maglione = tessuto a maglia, anche manica lunga.
+  giacca = capo esterno strutturato o leggero (blazer, jeans, pelle); giubbotto = imbottito o tecnico, più corto; piumino = imbottito di piuma; cappotto = lungo, panno o lana.
+  tuta = intera (jumpsuit) oppure completo da ginnastica (dì quale); vestito = pezzo unico con gonna.
+- TAGLIA: se l'etichetta ha un numero scrivi numero E lettera: "taglia 48 (M)".
+  Uomo giacche/maglie IT: 44 XS, 46 S, 48 M, 50 L, 52 XL, 54 XXL, 56 3XL.
+  Donna IT: 38 XS, 40 S, 42 M, 44 L, 46 XL, 48 XXL (EU/FR = IT meno 4: 36 S, 38 M, 40 L).
+  Jeans W: 28 XS, 30 S, 32 M, 34 L, 36 XL. Bambino: età/altezza.
+  Se ambigua (EU/IT/UK/US) o illeggibile, mettila in "dubbi". La taglia data dall'utente vince.
+- TITOLO: [Tipo capo] [donna/uomo/unisex], [Marca + linea], [1-2 parole cercate e VERE: vintage, oversize, bomber, trapuntato, cappuccio, zip, logo, crop, lana, pelle...], [colore principale], taglia [X]. Usa le virgole tra le parti. Solo il colore principale. Max 70 caratteri. Niente emoji, niente MAIUSCOLO, niente "!!!", "originale", "affare", MAI il prezzo.
+- DESCRIZIONE, esattamente in questo formato:
+🖤 <Tipo capo> <dettaglio> <Marca> <colore>, come nuova/o
+<1-2 righe: dettagli visibili (logo, colletto, zip...) + con cosa abbinarlo>
+• Marca: ...
+• Taglia: ... (vestibilità)
+• Colore: ...
+• Condizioni: ottime
+• Misure indicative (capo in piano): ascella-ascella ..., lunghezza ..., spalle ..., manica ...
+<FIRMA>
+- MISURE: scrivile solo se si leggono bene sul metro o se le dà l'utente; altrimenti "da completare" e niente numeri inventati.
+- CONDIZIONI: sempre "ottime". Mai "usata", "segni di usura", "difetti" se l'utente non lo scrive.
+- Niente qualità che non si vedono (caldo, impermeabile, traspirante...). Ortografia perfetta.
+- Se il capo è una pelliccia vera (etichetta "vera pelliccia", "Echt Pelz", "real fur"): Vinted la vieta, mettilo in "dubbi".
+- PREZZO: se l'utente l'ha dato usa quello. Altrimenti suggerisci un prezzo realistico per Vinted Italia (usato, condizioni ottime) in base a marca, tipo e stagione, con un minimo e un massimo.`;
+
+const SCHEMA={type:"OBJECT",properties:{
+  tipo_capo:{type:"STRING"},marca:{type:"STRING"},colore:{type:"STRING"},
+  taglia:{type:"STRING",description:"es. 48 (M)"},genere:{type:"STRING"},
+  categoria_vinted:{type:"STRING",description:"percorso, es. Donna > Abbigliamento > Maglioni > Girocollo"},
+  materiale:{type:"STRING"},titolo:{type:"STRING"},descrizione:{type:"STRING"},
+  prezzo:{type:"NUMBER"},prezzo_min:{type:"NUMBER"},prezzo_max:{type:"NUMBER"},
+  motivo_prezzo:{type:"STRING"},domanda:{type:"STRING",description:"alta, media o bassa"},
+  tempo_vendita:{type:"STRING",description:"es. 3-7 giorni"},
+  consigli:{type:"ARRAY",items:{type:"STRING"}},
+  correzioni:{type:"ARRAY",items:{type:"STRING"}},
+  dubbi:{type:"ARRAY",items:{type:"STRING"}}},
+  required:["tipo_capo","marca","colore","taglia","titolo","descrizione","prezzo","dubbi"]};
+
+async function crea(){
+  if(!foto.length)return toast("Aggiungi almeno una foto");
+  const btn=$("#go");btn.disabled=true;btn.innerHTML='<span class="spin"></span>Guardo le foto...';
+  try{
+    const dati=`DATI DELL'UTENTE
+Genere: ${genere||"non indicato (decidi tu; se non si capisce = unisex)"}
+Prezzo: ${$("#prezzo").value.trim()||"non indicato, suggeriscilo"}
+Taglia: ${$("#taglia").value.trim()||"non indicata, leggila dall'etichetta"}
+Note: ${$("#note").value.trim()||"nessuna"}
+FIRMA da mettere alla fine della descrizione:
+${cfg.firma}`;
+    const parts=[{text:REGOLE},{text:dati},...foto.map(f=>({inline_data:{mime_type:"image/jpeg",data:f.data}}))];
+    const j=await gemini(cfg.mTxt,parts,{generationConfig:{responseMimeType:"application/json",responseSchema:SCHEMA,temperature:.4}});
+    const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");
+    ultimo=JSON.parse(txt);ultimo.data=Date.now();ultimo.thumb=await mini(foto[0].url);
+    const prezzoUtente=parseFloat($("#prezzo").value.replace(",","."));
+    if(prezzoUtente)ultimo.prezzo=prezzoUtente;
+    mostra(ultimo);salvaStorico(ultimo);
+  }catch(e){alertBox(e.message)}
+  btn.disabled=false;btn.textContent="✨ Crea l'annuncio";
+}
+$("#go").onclick=crea;$("#rifai").onclick=crea;
+
+function mostra(r){
+  $("#risultato").classList.remove("hidden");
+  $("#titolo").textContent=r.titolo;$("#descr").textContent=r.descrizione;
+  $("#lenTit").textContent=r.titolo.length+" caratteri";
+  const c=[["Tipo",r.tipo_capo],["Marca",r.marca||"❓ da verificare"],["Taglia",r.taglia],["Colore",r.colore],["Condizioni","Ottime"],["Categoria",r.categoria_vinted],["Materiale",r.materiale]];
+  $("#campi").innerHTML=c.filter(x=>x[1]).map(([k,v])=>`<span class="chip"><b>${k}:</b> ${esc(v)}</span>`).join("");
+  $("#dubbi").innerHTML=[...(r.correzioni||[]).map(x=>"✏️ "+x),...(r.dubbi||[]).map(x=>"❓ "+x)].map(x=>`<div class="warn">${esc(x)}</div>`).join("");
+  $("#prezzoOut").textContent=fmt(r.prezzo)+(r.prezzo_min&&r.prezzo_max?`  ·  ${fmt(r.prezzo_min)}–${fmt(r.prezzo_max)}`:"");
+  $("#prezzoWhy").textContent=r.motivo_prezzo||"";
+  $("#vendita").innerHTML=[r.domanda&&"Domanda: "+r.domanda,r.tempo_vendita&&"Si vende in: "+r.tempo_vendita,...(r.consigli||[])].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join("");
+  $("#baWrap").classList.add("hidden");enhanced=null;
+  $("#risultato").scrollIntoView({behavior:"smooth"});
+}
+const fmt=n=>n?("€"+(+n).toFixed(2).replace(".00","").replace(".",",")):"—";
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function alertBox(m){toast("⚠️ "+m.slice(0,120));console.error(m)}
+
+document.querySelectorAll(".copy").forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText($("#"+b.dataset.c).innerText.trim());toast("Copiato ✓")});
+$("#titolo").oninput=()=>$("#lenTit").textContent=$("#titolo").innerText.trim().length+" caratteri";
+$("#nuovoCapo").onclick=()=>{foto=[];renderThumbs();["prezzo","taglia","note"].forEach(i=>$("#"+i).value="");$("#risultato").classList.add("hidden");scrollTo({top:0,behavior:"smooth"})};
+
+// ---------- foto migliorata
+$("#enh").onclick=async()=>{
+  if(!foto.length)return;
+  const b=$("#enh");b.disabled=true;b.innerHTML='<span class="spin"></span>Sto migliorando la foto...';
+  try{
+    const p=`Migliora questa foto di un capo d'abbigliamento per un annuncio Vinted, come se fosse scattata da un fotografo professionista con lo smartphone: luce naturale morbida e uniforme, colori fedeli all'originale, nitidezza del tessuto, sfondo pulito e ordinato (stesso tipo di superficie, senza oggetti in giro), capo ben centrato e steso dritto. NON cambiare il capo: stessa forma, stesse cuciture, stesso colore, stesso logo e stesse scritte, nessun dettaglio inventato. Niente testo aggiunto, niente filigrane. Risultato realistico, non da render.`;
+    const j=await gemini(cfg.mImg,[{text:p},{inline_data:{mime_type:"image/jpeg",data:foto[0].data}}],{generationConfig:{responseModalities:["IMAGE"]}});
+    const part=j.candidates?.[0]?.content?.parts?.find(x=>x.inline_data||x.inlineData);
+    if(!part)throw new Error("Gemini non ha restituito un'immagine. Riprova.");
+    const d=part.inline_data||part.inlineData;
+    enhanced=`data:${d.mime_type||d.mimeType};base64,${d.data}`;
+    $("#baBefore").src=foto[0].url;$("#baAfterImg").src=enhanced;$("#baWrap").classList.remove("hidden");setBA(50);
+  }catch(e){alertBox(e.message)}
+  b.disabled=false;b.textContent="🪄 Migliora la copertina";
+};
+function setBA(pct){const w=$("#ba").clientWidth;$("#baAfter").style.left=pct+"%";$("#baAfterImg").style.left=(-w*pct/100)+"px";$("#baAfterImg").style.width=w+"px";$("#baBar").style.left=pct+"%"}
+$("#ba").addEventListener("pointermove",e=>{if(e.buttons||e.pointerType=="touch"){const r=$("#ba").getBoundingClientRect();setBA(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)))}});
+$("#ba").addEventListener("pointerdown",e=>{$("#ba").setPointerCapture(e.pointerId);const r=$("#ba").getBoundingClientRect();setBA((e.clientX-r.left)/r.width*100)});
+$("#dl").onclick=async()=>{
+  const blob=await (await fetch(enhanced)).blob();
+  const file=new File([blob],"copertina-rivo.jpg",{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){}}
+  const a=document.createElement("a");a.href=enhanced;a.download="copertina-rivo.jpg";a.click();
+};
+
+// ---------- storico
+function mini(url){return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=120;const s=Math.min(i.width,i.height);c.getContext("2d").drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,120,120);r(c.toDataURL("image/jpeg",.7))};i.src=url})}
+function getStorico(){return JSON.parse(localStorage.rivoStorico||"[]")}
+function salvaStorico(r){const s=getStorico();s.unshift(r);localStorage.rivoStorico=JSON.stringify(s.slice(0,60))}
+function renderStorico(){
+  const s=getStorico();
+  $("#lista").innerHTML=s.length?s.map((r,i)=>`<div class="hist" data-i="${i}"><img src="${r.thumb}"><div class="t">${esc(r.titolo)}<div class="muted">${new Date(r.data).toLocaleDateString("it-IT")} · ${fmt(r.prezzo)}</div></div></div>`).join(""):'<p class="muted">Ancora niente.</p>';
+  $("#lista").querySelectorAll(".hist").forEach(h=>h.onclick=()=>{ultimo=s[+h.dataset.i];show("nuovo");mostra(ultimo)});
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
